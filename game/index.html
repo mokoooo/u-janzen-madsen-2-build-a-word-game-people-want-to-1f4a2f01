@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirrorwords — build palindromes</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14101f; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", Verdana, sans-serif; color: #f4efff; }
+  #stage { width: 1280px; height: 720px; background: #14101f; overflow: hidden; position: relative; }
+  .screen { width: 1280px; height: 720px; padding: 28px 40px; display: flex; flex-direction: column; }
+  .title { margin: 0; font-size: 84px; line-height: 1; letter-spacing: 4px; color: #f4efff; text-align: center; }
+  .title span { color: #7fe3ff; }
+  .title.small { font-size: 64px; }
+  .tagline { text-align: center; font-size: 26px; color: #b9aed6; margin: 10px 0 22px; }
+  .howto { background: #221c33; border: 2px solid #4a3f6b; border-radius: 14px; padding: 18px 26px; margin: 0 auto; width: 1060px; }
+  .howto h2 { margin: 0 0 8px; font-size: 26px; color: #ffd23f; }
+  .howto ul { margin: 0; padding-left: 24px; font-size: 19px; line-height: 1.5; }
+  .howto li { margin-bottom: 6px; }
+  .howto strong { color: #7fe3ff; }
+  .controls { margin: 12px 0 0; font-size: 17px; color: #b9aed6; text-align: center; }
+  .big-button { display: block; margin: 26px auto 0; background: #ffd23f; color: #241a00; border: 0; border-radius: 12px; padding: 16px 44px; font-size: 28px; font-weight: bold; font-family: inherit; cursor: pointer; }
+  .big-button:hover { background: #ffe27a; }
+  .best-line { text-align: center; font-size: 19px; color: #b9aed6; margin: 18px 0 0; }
+  /* Play screen */
+  .topbar { display: flex; align-items: center; gap: 24px; padding-bottom: 14px; border-bottom: 2px solid #4a3f6b; }
+  .brand { font-size: 34px; font-weight: bold; letter-spacing: 2px; }
+  .brand span { color: #7fe3ff; }
+  .score-box, .streak-box, .clock-box { margin-left: auto; background: #221c33; border: 2px solid #4a3f6b; border-radius: 10px; padding: 6px 18px; text-align: center; min-width: 130px; }
+  .streak-box { margin-left: 0; }
+  .clock-box { margin-left: 0; }
+  .score-box .label, .streak-box .label, .clock-box .label { display: block; font-size: 13px; letter-spacing: 2px; color: #b9aed6; }
+  .score, .streak, .clock { font-size: 30px; font-weight: bold; color: #ffd23f; }
+  .play-main { display: flex; gap: 28px; flex: 1; padding-top: 16px; min-height: 0; }
+  .frame-col { flex: 1; display: flex; flex-direction: column; }
+  .side-col { width: 330px; background: #221c33; border: 2px solid #4a3f6b; border-radius: 14px; padding: 14px 18px; overflow: hidden; }
+  .side-col h2 { margin: 2px 0 8px; font-size: 21px; color: #ffd23f; }
+  .goals { list-style: none; margin: 0 0 14px; padding: 0; }
+  .goal { display: flex; justify-content: space-between; gap: 8px; background: #1b1530; border: 1px solid #4a3f6b; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 16px; }
+  .goal span { color: #7fe3ff; white-space: nowrap; }
+  .goal-hit { border-color: #4ade80; background: #17351f; }
+  .found { margin: 0; padding-left: 22px; font-size: 18px; line-height: 1.6; }
+  .found li { display: flex; justify-content: space-between; }
+  .found span { color: #4ade80; }
+  .dim { color: #b9aed6; font-size: 17px; }
+  .mirror-frame { background: #221c33; border: 3px solid #4a3f6b; border-radius: 16px; padding: 18px 24px 8px; text-align: center; }
+  .mirror-frame.flash { border-color: #4ade80; box-shadow: 0 0 26px rgba(74, 222, 128, 0.55); }
+  .mirror-frame.shake { animation: shake 0.4s; border-color: #ff5d73; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+  .mirror-word { min-height: 84px; font-size: 64px; font-weight: bold; letter-spacing: 10px; }
+  .mirror-letter { display: inline-block; }
+  .mirror-letter.mismatch { color: #ff5d73; }
+  .mirror-empty { font-size: 24px; color: #b9aed6; letter-spacing: 2px; }
+  .mirror-line { border-top: 4px solid #7fe3ff; position: relative; margin: 4px 0 0; }
+  .mirror-line span { position: absolute; right: 0; top: -15px; background: #221c33; padding: 0 8px; font-size: 14px; letter-spacing: 3px; color: #7fe3ff; }
+  .mirror-reflection { min-height: 64px; font-size: 52px; font-weight: bold; letter-spacing: 10px; color: #3d7f99; transform: scaleY(-1); opacity: 0.55; margin-top: -6px; }
+  .mirror-reflection .mismatch { color: #ff5d73; }
+  .feedback { font-size: 21px; margin: 14px 0 0; min-height: 30px; }
+  .feedback.good { color: #4ade80; font-weight: bold; }
+  .feedback.bad { color: #ff5d73; font-weight: bold; }
+  .feedback.dim { color: #b9aed6; }
+  .points-popup { font-size: 40px; font-weight: bold; color: #4ade80; text-align: center; margin-top: 6px; }
+  .action-row { display: flex; gap: 14px; margin-top: auto; padding-top: 10px; }
+  .action-button { flex: 1; background: #4a3f6b; color: #f4efff; border: 0; border-radius: 10px; padding: 12px; font-size: 21px; font-weight: bold; font-family: inherit; cursor: pointer; }
+  .action-button:hover { background: #5d4f8a; }
+  .rack-row { padding-top: 14px; }
+  .rack { display: flex; gap: 12px; justify-content: center; }
+  .tile { width: 76px; height: 76px; background: #f7f0d8; color: #2b2118; border: 0; border-radius: 10px; font-family: inherit; cursor: pointer; position: relative; box-shadow: 0 4px 0 #b9a68a; }
+  .tile:hover { transform: translateY(-4px); }
+  .tile-letter { font-size: 40px; font-weight: bold; }
+  .tile-value { position: absolute; right: 7px; bottom: 4px; font-size: 15px; color: #7a5c2e; }
+  .tile-empty { background: #1b1530; box-shadow: none; cursor: default; }
+  .tile-used { opacity: 0.35; }
+  .rack-hint { text-align: center; color: #b9aed6; font-size: 16px; margin: 10px 0 0; }
+  /* Game over */
+  .over-screen { align-items: center; }
+  .final-score { font-size: 34px; margin: 8px 0 4px; }
+  .final-score strong { color: #ffd23f; font-size: 44px; }
+  .final-line { font-size: 21px; color: #b9aed6; margin: 4px 0 18px; }
+  .over-found { background: #221c33; border: 2px solid #4a3f6b; border-radius: 14px; padding: 14px 26px; width: 640px; }
+  .over-found h2 { margin: 0 0 8px; font-size: 22px; color: #ffd23f; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage" role="main" aria-label="Mirrorwords: build palindromes"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
